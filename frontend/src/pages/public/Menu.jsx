@@ -1,41 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import api from "../../services/api";
 
-// Emoji según lo que dice el nombre (o la categoría) del plato, para que el
-// plato 3D muestre algo coherente cuando no hay foto cargada.
-const EMOJIS_POR_PALABRA = [
-  [/hamburgues/, "🍔"],
-  [/pizza|fugazz/, "🍕"],
-  [/empanad/, "🥟"],
-  [/milanes/, "🍖"],
-  [/pollo|suprema|\bala\b|alitas/, "🍗"],
-  [/pescad|salm[oó]n|merluza|trucha|at[uú]n|mariscos?|langostin/, "🐟"],
-  [/bife|vac[ií]o|asado|entra[ñn]a|lomo|matambre|carne|chorizo|parrill|costill|ojo de bife|cerdo|bondiola/, "🥩"],
-  [/pasta|sorrentin|ravio|[ñn]oqui|fideo|tallar|spaghet|lasa[ñn]|canelon|capelet/, "🍝"],
-  [/ensalad|verdur|vegetal/, "🥗"],
-  [/provolet|queso|picada/, "🧀"],
-  [/papas?|frit/, "🍟"],
-  [/guiso|locro|sopa|estofad|cazuel|risott/, "🥘"],
-  [/taco|burrit|fajita/, "🌮"],
-  [/s[aá]ndwich|sanguch|tostad|lomit|chivit/, "🥪"],
-  [/flan|budin|pud[ií]n/, "🍮"],
-  [/helad/, "🍨"],
-  [/torta|pastel|tarta dulce|cheesecake|brownie|postre/, "🍰"],
-  [/vino/, "🍷"],
-  [/cervez/, "🍺"],
-  [/caf[eé]|cortado/, "☕"],
-  [/jugo|limonad|gaseosa|bebida|agua/, "🥤"],
-];
-
-const emojiDe = (plato) => {
-  const textos = [plato.nombre, plato.categoria?.nombre].filter(Boolean).map(t => t.toLowerCase());
-  for (const texto of textos) {
-    const encontrado = EMOJIS_POR_PALABRA.find(([patron]) => patron.test(texto));
-    if (encontrado) return encontrado[1];
-  }
-  return "🍽️";
-};
-
 const formatoPrecio = new Intl.NumberFormat("es-AR", {
   style: "currency",
   currency: "ARS",
@@ -44,93 +9,33 @@ const formatoPrecio = new Intl.NumberFormat("es-AR", {
 });
 const precio = (valor) => formatoPrecio.format(Number(valor) || 0);
 
-// Plato 3D: se inclina siguiendo el puntero y gira al elegir otro plato.
-function Plato3D({ plato }) {
-  const escenaRef = useRef(null);
-  const [imagenRota, setImagenRota] = useState(false);
+// Ingredientes que vale la pena mostrar: si el plato es el mismo producto
+// (por ejemplo una gaseosa), no tiene sentido repetirlo.
+const ingredientesDe = (plato) => {
+  const nombres = (plato.recetas || []).map(r => r.producto_nombre).filter(Boolean);
+  if (nombres.length === 1 && nombres[0].toLowerCase() === plato.nombre.toLowerCase()) return [];
+  return nombres;
+};
 
-  useEffect(() => { setImagenRota(false); }, [plato?.id]);
-
-  const mover = (e) => {
-    const el = escenaRef.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - 0.5;
-    const y = (e.clientY - r.top) / r.height - 0.5;
-    el.style.setProperty("--giro-y", `${x * 24}deg`);
-    el.style.setProperty("--giro-x", `${52 - y * 18}deg`);
-  };
-
-  const soltar = () => {
-    const el = escenaRef.current;
-    if (!el) return;
-    el.style.removeProperty("--giro-y");
-    el.style.removeProperty("--giro-x");
-  };
-
-  const conImagen = plato?.imagen && !imagenRota;
-
-  return (
-    <div
-      className="carta-escena"
-      ref={escenaRef}
-      onPointerMove={mover}
-      onPointerLeave={soltar}
-      aria-hidden="true"
-    >
-      <div className="carta-brasa" />
-      <div className="carta-plato">
-        <div className="carta-plato-giro" key={plato?.id ?? "vacio"}>
-          <div className="carta-plato-canto carta-plato-canto--1" />
-          <div className="carta-plato-canto carta-plato-canto--2" />
-          <div className="carta-plato-canto carta-plato-canto--3" />
-          <div className="carta-plato-ala" />
-          <div className="carta-plato-fondo" />
-          {plato && (
-            <div className="carta-plato-comida">
-              {conImagen ? (
-                <img src={plato.imagen} alt="" onError={() => setImagenRota(true)} />
-              ) : (
-                <span>{emojiDe(plato)}</span>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
+const VISIBLES = 3; // tarjetas visibles a cada lado de la elegida
 
 export default function Menu() {
   const [platos, setPlatos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [catActiva, setCatActiva] = useState(null);
-  const [elegidoId, setElegidoId] = useState(null);
-  const destacadoRef = useRef(null);
-
-  // En pantallas angostas el plato está arriba de la lista: al elegir un plato
-  // lo traemos a la vista para que se vea el cambio.
-  const elegir = (id) => {
-    setElegidoId(id);
-    const el = destacadoRef.current;
-    if (!el || !window.matchMedia("(max-width: 960px)").matches) return;
-    if (el.getBoundingClientRect().top < 70) {
-      const suave = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      window.scrollTo({
-        top: window.scrollY + el.getBoundingClientRect().top - 86,
-        behavior: suave ? "smooth" : "auto",
-      });
-    }
-  };
+  const [indice, setIndice] = useState(0);
+  const arrastre = useRef(null);
 
   useEffect(() => {
     api("/api/platos/")
       .then(data => {
         const activos = data.filter(p => p.activo);
         setPlatos(activos);
-        const cats = [...new Set(activos.filter(p => p.categoria).map(p => p.categoria.nombre))];
-        if (cats.length > 0) setCatActiva(cats[0]);
+        const primera = activos
+          .filter(p => p.categoria)
+          .sort((a, b) => a.categoria.id - b.categoria.id)[0];
+        if (primera) setCatActiva(primera.categoria.nombre);
         else if (activos.length > 0) setCatActiva("Otros");
         setLoading(false);
       })
@@ -140,17 +45,40 @@ export default function Menu() {
       });
   }, []);
 
-  const categorias = [...new Set(platos.filter(p => p.categoria).map(p => p.categoria.nombre))];
+  // Categorías en el orden en que se crearon (Entradas, Parrilla, … Bebidas)
+  const categorias = [];
+  platos
+    .filter(p => p.categoria)
+    .sort((a, b) => a.categoria.id - b.categoria.id)
+    .forEach(p => { if (!categorias.includes(p.categoria.nombre)) categorias.push(p.categoria.nombre); });
   const sinCategoria = platos.filter(p => !p.categoria);
   const todasCategorias = [...categorias, ...(sinCategoria.length > 0 ? ["Otros"] : [])];
   const mostrar = catActiva === "Otros"
     ? sinCategoria
     : platos.filter(p => p.categoria?.nombre === catActiva);
-  const elegido = mostrar.find(p => p.id === elegidoId) || mostrar[0] || null;
+  const actual = Math.min(indice, Math.max(mostrar.length - 1, 0));
 
   const cambiarCategoria = (cat) => {
     setCatActiva(cat);
-    setElegidoId(null);
+    setIndice(0);
+  };
+
+  const mover = (paso) => {
+    setIndice(i => Math.max(0, Math.min(mostrar.length - 1, Math.min(i, mostrar.length - 1) + paso)));
+  };
+
+  const alTeclado = (e) => {
+    if (e.key === "ArrowRight") { e.preventDefault(); mover(1); }
+    if (e.key === "ArrowLeft") { e.preventDefault(); mover(-1); }
+  };
+
+  // Deslizar con el dedo o arrastrar con el mouse
+  const empezarArrastre = (e) => { arrastre.current = e.clientX; };
+  const terminarArrastre = (e) => {
+    if (arrastre.current == null) return;
+    const dx = e.clientX - arrastre.current;
+    arrastre.current = null;
+    if (Math.abs(dx) > 40) mover(dx < 0 ? 1 : -1);
   };
 
   let contenido;
@@ -164,71 +92,92 @@ export default function Menu() {
     );
   } else if (platos.length === 0) {
     contenido = (
-      <div className="carta-vacia">
-        <Plato3D plato={null} />
-        <p className="carta-aviso">
-          La carta se está renovando. Volvé en un rato para ver los platos del día.
-        </p>
-      </div>
+      <p className="carta-aviso">
+        La carta se está renovando. Volvé en un rato para ver los platos del día.
+      </p>
     );
   } else {
     contenido = (
-      <div className="carta-cuerpo">
-        <div className="carta-lista-col">
-          <div className="carta-tabs" role="tablist" aria-label="Categorías de la carta">
-            {todasCategorias.map(cat => (
-              <button
-                key={cat}
-                type="button"
-                role="tab"
-                aria-selected={catActiva === cat}
-                className={`carta-tab ${catActiva === cat ? "carta-tab--activa" : ""}`}
-                onClick={() => cambiarCategoria(cat)}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-
-          <ul className="carta-lista" role="tabpanel" aria-label={catActiva || "Platos"}>
-            {mostrar.map(p => {
-              const activo = elegido?.id === p.id;
-              return (
-                <li key={p.id}>
-                  <button
-                    type="button"
-                    className={`carta-item ${activo ? "carta-item--activo" : ""}`}
-                    aria-pressed={activo}
-                    onClick={() => elegir(p.id)}
-                  >
-                    <span className="carta-item-linea">
-                      <span className="carta-item-nombre">{p.nombre}</span>
-                      <span className="carta-item-puntos" aria-hidden="true" />
-                      <span className="carta-item-precio">{precio(p.precio)}</span>
-                    </span>
-                    {p.descripcion && <span className="carta-item-desc">{p.descripcion}</span>}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+      <>
+        <div className="carta-tabs" role="tablist" aria-label="Categorías de la carta">
+          {todasCategorias.map(cat => (
+            <button
+              key={cat}
+              type="button"
+              role="tab"
+              aria-selected={catActiva === cat}
+              className={`carta-tab ${catActiva === cat ? "carta-tab--activa" : ""}`}
+              onClick={() => cambiarCategoria(cat)}
+            >
+              {cat}
+            </button>
+          ))}
         </div>
 
-        <aside className="carta-destacado" aria-live="polite" ref={destacadoRef}>
-          <Plato3D plato={elegido} />
-          {elegido && (
-            <div className="carta-destacado-info">
-              <h3 className="carta-destacado-nombre">{elegido.nombre}</h3>
-              <p className="carta-destacado-precio">{precio(elegido.precio)}</p>
-              {elegido.recetas?.length > 0 && (
-                <p className="carta-destacado-ingredientes">
-                  Lleva {elegido.recetas.map(r => r.producto_nombre).filter(Boolean).join(", ")}.
-                </p>
-              )}
-            </div>
-          )}
-        </aside>
-      </div>
+        <div
+          className="carta-escenario"
+          role="region"
+          aria-roledescription="carrusel"
+          aria-label={`Platos de ${catActiva}`}
+          tabIndex={0}
+          onKeyDown={alTeclado}
+          onPointerDown={empezarArrastre}
+          onPointerUp={terminarArrastre}
+          onPointerCancel={() => { arrastre.current = null; }}
+        >
+          <div className="carta-anillo">
+            {mostrar.map((p, i) => {
+              const d = i - actual;
+              const lejos = Math.abs(d) > VISIBLES;
+              const ingredientes = ingredientesDe(p);
+              return (
+                <article
+                  key={p.id}
+                  className={`carta-tarjeta ${d === 0 ? "carta-tarjeta--activa" : ""}`}
+                  style={{ "--d": d, "--abs": Math.abs(d) }}
+                  aria-hidden={d !== 0}
+                  hidden={lejos}
+                  onClick={() => d !== 0 && setIndice(i)}
+                >
+                  <div className="carta-tarjeta-cara">
+                    <span className="carta-tarjeta-num">{i + 1} de {mostrar.length}</span>
+                    <h3 className="carta-tarjeta-nombre">{p.nombre}</h3>
+                    {p.descripcion && <p className="carta-tarjeta-desc">{p.descripcion}</p>}
+                    {ingredientes.length > 0 && (
+                      <p className="carta-tarjeta-ingredientes">Lleva {ingredientes.join(", ").toLowerCase()}.</p>
+                    )}
+                    <p className="carta-tarjeta-precio">{precio(p.precio)}</p>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="carta-controles">
+          <button
+            type="button"
+            className="carta-flecha"
+            onClick={() => mover(-1)}
+            disabled={actual === 0}
+            aria-label="Plato anterior"
+          >
+            ‹
+          </button>
+          <p className="carta-contador" aria-live="polite">
+            {mostrar[actual]?.nombre}
+          </p>
+          <button
+            type="button"
+            className="carta-flecha"
+            onClick={() => mover(1)}
+            disabled={actual >= mostrar.length - 1}
+            aria-label="Plato siguiente"
+          >
+            ›
+          </button>
+        </div>
+      </>
     );
   }
 
@@ -238,7 +187,7 @@ export default function Menu() {
         <header className="carta-header">
           <h2 className="carta-titulo">La carta</h2>
           <p className="carta-desc">
-            Cocinamos todo en el día con productos de temporada. Elegí un plato para verlo de cerca.
+            Cocinamos todo en el día con productos de temporada. Deslizá para recorrer cada categoría.
           </p>
         </header>
         {contenido}

@@ -1,10 +1,9 @@
 /* ── CARTA (sección Menu) ─────────────────────────────
-   Negro carbón + naranja brasa. El protagonista es el plato 3D;
-   todo lo demás es una carta de texto, sobria y legible.
+   Negro carbón + naranja brasa. Las tarjetas de cada categoría
+   se recorren en un carrusel 3D; la del centro queda adelante.
    ─────────────────────────────────────────────────── */
 .carta {
   --carta-negro: #000;
-  --carta-carbon: #15110e;
   --carta-linea: #2b241f;
   --carta-brasa: #ff8c00;
   --carta-ascua: #ffb54d;
@@ -15,9 +14,9 @@
   position: relative;
   width: 100%;
   min-height: 100vh;
-  padding: 96px 24px 120px;
+  padding: 96px 24px 110px;
   background:
-    radial-gradient(ellipse 60% 45% at 78% 62%, rgba(255, 140, 0, 0.10), transparent 70%),
+    radial-gradient(ellipse 70% 40% at 50% 78%, rgba(255, 140, 0, 0.12), transparent 70%),
     var(--carta-negro);
   color: var(--carta-hueso);
   overflow: hidden;
@@ -31,7 +30,7 @@
 /* Encabezado */
 .carta-header {
   max-width: 560px;
-  margin-bottom: 56px;
+  margin-bottom: 48px;
 }
 
 .carta-titulo {
@@ -49,13 +48,7 @@
   -webkit-text-fill-color: transparent;
 }
 
-.carta-desc {
-  font-size: 17px;
-  line-height: 1.6;
-  color: var(--carta-ceniza);
-  margin: 0;
-}
-
+.carta-desc,
 .carta-aviso {
   font-size: 17px;
   line-height: 1.6;
@@ -64,28 +57,11 @@
   margin: 0;
 }
 
-.carta-vacia {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 8px;
-}
-
-/* Cuerpo: carta a la izquierda, plato a la derecha */
-.carta-cuerpo {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 460px);
-  gap: 64px;
-  align-items: start;
-}
-
 /* Pestañas de categoría */
 .carta-tabs {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 28px;
-  margin-bottom: 28px;
   border-bottom: 1px solid var(--carta-linea);
 }
 
@@ -118,288 +94,226 @@
   transition: transform 0.25s ease;
 }
 
-.carta-tab:hover { color: var(--carta-hueso); }
-
+.carta-tab:hover,
 .carta-tab--activa { color: var(--carta-hueso); }
 .carta-tab--activa::after { transform: scaleX(1); }
 
-/* Lista de platos */
-.carta-lista {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+/* ── CARRUSEL 3D ───────────────────────────────────────── */
+.carta-escenario {
+  --ancho: 320px;
+  --alto: 400px;
+
+  position: relative;
+  height: calc(var(--alto) + 90px);
+  perspective: 1400px;
+  perspective-origin: 50% 40%;
+  touch-action: pan-y;
+  user-select: none;
+  outline: none;
 }
 
-.carta-item {
-  display: block;
-  width: 100%;
-  padding: 18px 20px 18px 22px;
-  margin: 0 0 2px -22px;
-  border: 0;
-  border-left: 2px solid transparent;
-  border-radius: 0 10px 10px 0;
-  background: none;
-  text-align: left;
-  font: inherit;
-  color: inherit;
+/* Reflejo de brasas en el "piso" del escenario */
+.carta-escenario::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  width: min(900px, 100%);
+  height: 70px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(255, 120, 0, 0.35), rgba(255, 120, 0, 0) 70%);
+  filter: blur(14px);
+  pointer-events: none;
+}
+
+.carta-escenario:focus-visible .carta-tarjeta--activa .carta-tarjeta-cara {
+  outline: 2px solid var(--carta-ascua);
+  outline-offset: 4px;
+}
+
+.carta-anillo {
+  position: absolute;
+  inset: 40px 0 50px;
+  transform-style: preserve-3d;
+}
+
+.carta-tarjeta {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: var(--ancho);
+  height: var(--alto);
+  margin-left: calc(var(--ancho) / -2);
+  transform-style: preserve-3d;
+  transform:
+    translateX(calc(var(--d) * 58%))
+    translateZ(calc(var(--abs) * -170px))
+    rotateY(calc(var(--d) * -32deg));
+  filter: brightness(calc(1 - var(--abs) * 0.22));
+  z-index: calc(10 - var(--abs));
   cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease;
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.6s ease;
 }
 
-.carta-item:hover { background: rgba(255, 255, 255, 0.03); }
+.carta-tarjeta[hidden] { display: none; }
 
-.carta-item--activo {
-  border-left-color: var(--carta-brasa);
-  background: linear-gradient(90deg, rgba(255, 140, 0, 0.12), rgba(255, 140, 0, 0) 85%);
-}
+.carta-tarjeta--activa { cursor: default; }
 
-.carta-item-linea {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-}
-
-.carta-item-nombre {
-  font-size: 19px;
-  font-weight: 700;
-  line-height: 1.3;
-  color: var(--carta-hueso);
-}
-
-.carta-item-puntos {
-  flex: 1;
-  min-width: 24px;
-  border-bottom: 2px dotted #3d342d;
-  transform: translateY(-5px);
-}
-
-.carta-item-precio {
-  font-family: var(--carta-display);
-  font-size: 24px;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--carta-ascua);
-  white-space: nowrap;
-}
-
-.carta-item--activo .carta-item-precio { color: var(--carta-brasa); }
-
-.carta-item-desc {
-  display: block;
-  max-width: 60ch;
-  margin-top: 6px;
-  font-size: 14.5px;
-  line-height: 1.55;
-  color: var(--carta-ceniza);
-}
-
-.carta-tab:focus-visible,
-.carta-item:focus-visible {
-  outline: 2px solid var(--carta-brasa);
-  outline-offset: 3px;
-}
-
-/* Plato destacado */
-.carta-destacado {
-  position: sticky;
-  top: 100px;
+.carta-tarjeta-cara {
+  position: relative;
+  height: 100%;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
+  padding: 30px 28px 26px;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 140, 0, 0.18);
+  background:
+    radial-gradient(circle at 85% 0%, rgba(255, 140, 0, 0.16), transparent 55%),
+    linear-gradient(165deg, #1d1612 0%, #0d0a08 70%);
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.7);
+  overflow: hidden;
+  transition: border-color 0.4s ease, box-shadow 0.4s ease;
 }
 
-.carta-destacado-info { max-width: 380px; }
+/* Brillo diagonal, como luz sobre una superficie laqueada */
+.carta-tarjeta-cara::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 38%);
+  pointer-events: none;
+}
 
-.carta-destacado-nombre {
+.carta-tarjeta--activa .carta-tarjeta-cara {
+  border-color: rgba(255, 140, 0, 0.75);
+  box-shadow:
+    0 0 0 1px rgba(255, 140, 0, 0.25),
+    0 30px 80px rgba(255, 110, 0, 0.28),
+    0 24px 50px rgba(0, 0, 0, 0.7);
+}
+
+.carta-tarjeta-num {
+  font-size: 13px;
+  color: var(--carta-ceniza);
+  margin-bottom: 18px;
+}
+
+.carta-tarjeta-nombre {
   font-family: var(--carta-display);
   font-size: 44px;
   font-weight: 800;
   line-height: 0.95;
   color: var(--carta-hueso);
-  margin: 0 0 10px;
-}
-
-.carta-destacado-precio {
-  font-family: var(--carta-display);
-  font-size: 34px;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--carta-brasa);
   margin: 0 0 14px;
+  overflow-wrap: break-word;
 }
 
-.carta-destacado-ingredientes {
-  font-size: 14.5px;
+.carta-tarjeta-desc {
+  font-size: 15px;
   line-height: 1.55;
+  color: #cfc6bd;
+  margin: 0 0 12px;
+}
+
+.carta-tarjeta-ingredientes {
+  font-size: 13.5px;
+  line-height: 1.5;
   color: var(--carta-ceniza);
   margin: 0;
 }
 
-/* ── PLATO 3D ───────────────────────────────────────── */
-.carta-escena {
-  --giro-x: 52deg;
-  --giro-y: 0deg;
-  --tam: 340px;
-
-  position: relative;
-  width: calc(var(--tam) + 60px);
-  height: calc(var(--tam) * 0.85);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  perspective: 1100px;
-  margin-bottom: 8px;
-  touch-action: pan-y;
-}
-
-/* Resplandor de brasas debajo del plato */
-.carta-brasa {
-  position: absolute;
-  left: 50%;
-  top: 58%;
-  width: calc(var(--tam) * 1.05);
-  height: calc(var(--tam) * 0.42);
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: radial-gradient(ellipse at center,
-    rgba(255, 140, 0, 0.55) 0%,
-    rgba(255, 98, 0, 0.22) 40%,
-    rgba(255, 98, 0, 0) 70%);
-  filter: blur(18px);
-  animation: carta-latido 4.5s ease-in-out infinite;
-}
-
-.carta-plato {
-  position: relative;
-  width: var(--tam);
-  height: var(--tam);
-  transform-style: preserve-3d;
-  transform: rotateX(var(--giro-x)) rotateY(var(--giro-y));
-  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.carta-plato-giro {
-  position: absolute;
-  inset: 0;
-  transform-style: preserve-3d;
-  animation: carta-servir 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-/* Canto del plato: capas apiladas que le dan espesor */
-.carta-plato-canto {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: #0c0a09;
-}
-
-.carta-plato-canto--1 { transform: translateZ(-4px); background: #1b1613; }
-.carta-plato-canto--2 { transform: translateZ(-8px); background: #120f0d; }
-.carta-plato-canto--3 {
-  transform: translateZ(-12px);
-  background: #080706;
-  box-shadow: 0 0 0 1px rgba(255, 140, 0, 0.35), 0 0 40px rgba(255, 120, 0, 0.35);
-}
-
-/* Ala del plato (cerámica negra con luz naranja en el borde) */
-.carta-plato-ala {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 38%),
-    radial-gradient(circle at 50% 50%, #26201c 0%, #1a1512 62%, #0e0b09 100%);
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.07),
-    inset 0 -10px 24px rgba(255, 140, 0, 0.18);
-}
-
-/* Fondo hundido del plato */
-.carta-plato-fondo {
-  position: absolute;
-  inset: 17%;
-  border-radius: 50%;
-  background: radial-gradient(circle at 45% 40%, #1d1815 0%, #0f0c0a 75%);
-  box-shadow:
-    inset 0 6px 18px rgba(0, 0, 0, 0.85),
-    inset 0 -2px 0 rgba(255, 255, 255, 0.05),
-    0 0 0 1px rgba(255, 140, 0, 0.12);
-}
-
-/* Comida: la foto se apoya en el plato; el emoji queda "parado" sobre él */
-.carta-plato-comida {
-  position: absolute;
-  inset: 21%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transform-style: preserve-3d;
-  transform: translateZ(2px);
-}
-
-.carta-plato-comida img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 50%;
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.6);
-}
-
-.carta-plato-comida span {
-  display: block;
-  font-size: calc(var(--tam) * 0.36);
+.carta-tarjeta-precio {
+  margin: auto 0 0;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 140, 0, 0.18);
+  font-family: var(--carta-display);
+  font-size: 46px;
+  font-weight: 800;
   line-height: 1;
-  transform-origin: 50% 100%;
-  transform: translateY(-26%) rotateX(calc(var(--giro-x) * -1));
-  filter: drop-shadow(0 18px 14px rgba(0, 0, 0, 0.55));
-  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  color: var(--carta-brasa);
 }
 
-@keyframes carta-servir {
-  from { transform: rotateZ(-140deg) scale(0.82); opacity: 0.35; }
-  to   { transform: rotateZ(0) scale(1); opacity: 1; }
+/* Controles debajo del carrusel */
+.carta-controles {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
 }
 
-@keyframes carta-latido {
-  0%, 100% { opacity: 0.85; }
-  50%      { opacity: 1; }
+.carta-contador {
+  min-width: 0;
+  flex: 0 1 320px;
+  margin: 0;
+  text-align: center;
+  font-size: 15px;
+  color: var(--carta-ceniza);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.carta-flecha {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 140, 0, 0.5);
+  background: rgba(255, 140, 0, 0.08);
+  color: var(--carta-ascua);
+  font-size: 30px;
+  line-height: 1;
+  padding-bottom: 4px;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+}
+
+.carta-flecha:hover:not(:disabled) {
+  background: rgba(255, 140, 0, 0.2);
+  border-color: var(--carta-brasa);
+}
+
+.carta-flecha:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.carta-tab:focus-visible,
+.carta-flecha:focus-visible {
+  outline: 2px solid var(--carta-brasa);
+  outline-offset: 3px;
 }
 
 /* ── RESPONSIVE ───────────────────────────────────────── */
-@media (max-width: 960px) {
-  .carta-cuerpo {
-    grid-template-columns: 1fr;
-    gap: 32px;
-  }
-
-  /* En pantallas angostas el plato va arriba de la lista */
-  .carta-destacado {
-    position: static;
-    order: -1;
-  }
-}
-
 @media (max-width: 600px) {
-  .carta { padding: 72px 18px 88px; }
-  .carta-header { margin-bottom: 36px; }
+  .carta { padding: 72px 18px 80px; }
+  .carta-header { margin-bottom: 32px; }
   .carta-desc { font-size: 16px; }
   .carta-tab { font-size: 22px; }
   .carta-tabs { gap: 2px 20px; }
-  .carta-item { padding: 16px 12px 16px 16px; margin-left: -16px; }
-  .carta-item-nombre { font-size: 17px; }
-  .carta-item-precio { font-size: 21px; }
-  .carta-destacado-nombre { font-size: 36px; }
-  .carta-destacado-precio { font-size: 28px; }
-  .carta-escena { --tam: 240px; }
+
+  .carta-escenario {
+    --ancho: 250px;
+    --alto: 350px;
+    perspective: 900px;
+  }
+
+  .carta-tarjeta {
+    transform:
+      translateX(calc(var(--d) * 70%))
+      translateZ(calc(var(--abs) * -150px))
+      rotateY(calc(var(--d) * -38deg));
+    filter: brightness(calc(1 - var(--abs) * 0.35));
+  }
+
+  .carta-tarjeta-cara { padding: 24px 22px 22px; }
+  .carta-tarjeta-nombre { font-size: 36px; }
+  .carta-tarjeta-precio { font-size: 38px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .carta-brasa,
-  .carta-plato-giro { animation: none; }
-
-  .carta-plato,
-  .carta-plato-comida span,
-  .carta-tab::after,
-  .carta-item { transition: none; }
+  .carta-tarjeta,
+  .carta-tarjeta-cara,
+  .carta-tab::after { transition: none; }
 }
