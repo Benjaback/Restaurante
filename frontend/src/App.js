@@ -1,6 +1,6 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider } from './contexts/AuthContext';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 
 // Layouts
 import PublicLayout from './layouts/PublicLayout';
@@ -13,11 +13,9 @@ import Login from './pages/public/Login';
 import Register from './pages/public/Register';
 
 function AdminRoute({ children }) {
-  const token = localStorage.getItem('auth_token');
-  const authData = JSON.parse(localStorage.getItem('auth_data') || '{}');
-  const user = authData.user;
-  const empleado = authData.empleado;
-  if (!token) return <Navigate to="/login" />;
+  const { user, empleado, loading } = useAuth();
+  if (loading) return null;
+  if (!user) return <Navigate to="/login" />;
   if (!empleado && !user?.is_staff && !user?.is_superuser) return <Navigate to="/" />;
   return children;
 }

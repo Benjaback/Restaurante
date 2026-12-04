@@ -1,11 +1,3 @@
-# Python
-__pycache__/
-*.pyc
-*.pyo
-env/
-venv/
-*.egg-info/
-
 # Secretos
 .env
 .env.local
@@ -21,8 +13,11 @@ build/
 dist/
 frontend/build/
 
-# Django media local (descomentar si no querés subir imágenes subidas por el sistema)
-# media/platos/
-
 # Misc
 .DS_Store
+
+# Supabase
+# Exportaciones de datos con información personal: no se suben
+supabase/datos_migrados.sql
+supabase/.temp/
+supabase/.branches/

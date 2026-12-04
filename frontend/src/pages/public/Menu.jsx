@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import api from "../../services/api";
 
 const emojis = ["🥩", "🍝", "🐟", "🥗", "🍗", "🧀", "🥘", "🌮", "🍕", "🥪", "🫔", "🍖", "🥟", "🫘", "🥬"];
 
@@ -8,8 +9,7 @@ export default function Menu() {
   const [catActiva, setCatActiva] = useState(null);
 
   useEffect(() => {
-    fetch("/api/platos/")
-      .then(r => r.json())
+    api("/api/platos/")
       .then(data => {
         const activos = data.filter(p => p.activo);
         setPlatos(activos);

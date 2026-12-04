@@ -3,13 +3,14 @@ import { useNavigate, Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 
 const Register = () => {
-  const { user, saveSession } = useAuth();
+  const { user, register } = useAuth();
   const navigate = useNavigate();
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState('');
+  const [aviso, setAviso] = useState('');
   const [loading, setLoading] = useState(false);
 
   if (user) return <Navigate to="/" />;
@@ -25,15 +26,12 @@ const Register = () => {
 
     setLoading(true);
     try {
-      const res = await fetch('/api/auth/register/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, email, password }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Error al registrarse');
-      saveSession(data.token, data.user, null);
-      navigate('/');
+      const { necesitaConfirmar } = await register(username, email, password);
+      if (necesitaConfirmar) {
+        setAviso('Te enviamos un email para confirmar la cuenta. Después podés iniciar sesión.');
+      } else {
+        navigate('/');
+      }
     } catch (err) {
       setError(err.message);
     }
@@ -51,6 +49,7 @@ const Register = () => {
 
         <form onSubmit={handleSubmit} className="login-form">
           {error && <div className="login-error">{error}</div>}
+          {aviso && <div className="login-error" style={{ background: 'rgba(34,197,94,0.12)', color: '#86efac', borderColor: 'rgba(34,197,94,0.4)' }}>{aviso}</div>}
 
           <div className="login-field">
             <label htmlFor="username">Usuario</label>
@@ -59,7 +58,7 @@ const Register = () => {
 
           <div className="login-field">
             <label htmlFor="email">Email</label>
-            <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="correo@ejemplo.com" />
+            <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="correo@ejemplo.com" required />
           </div>
 
           <div className="login-field">

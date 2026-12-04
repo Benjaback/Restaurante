@@ -164,7 +164,7 @@ export default function AdminEmpleados() {
       closeModal();
       loadEmpleados();
       if (!editingEmpleado) {
-        const pw = data.user_password ? `\n\nUsuario: ${form.dni}\nContraseña: ${data.user_password}` : '';
+        const pw = data.user_password ? `\n\nUsuario: ${data.usuario || form.email}\nContraseña: ${data.user_password}` : '';
         setSuccess(`Empleado creado.${pw}`);
       }
     } catch (e) {

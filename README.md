@@ -1,118 +1,57 @@
 # Sistema de Gestión para Restaurantes
 
-Sistema full-stack para la administración de restaurantes: gestión de empleados, inventario de productos, platos con recetas, control de stock y panel administrativo.
+Sistema para administrar un restaurante: empleados, turnos, inventario de productos, platos con recetas, elaboración, mesas, pedidos, caja, cobros y reservas.
 
-## Instalación y Ejecución
+## Stack
 
-### Requisitos del sistema
+- **Frontend:** React 19 + React Router 7, deploy en Vercel
+- **Backend:** [Supabase](https://supabase.com): Postgres, Auth, Storage y Edge Functions
+  - La seguridad está en la base de datos (políticas RLS por rol), no en React
+  - Las operaciones que tocan varias tablas (pedidos, cobros, caja, producción) son funciones SQL transaccionales
 
-- **Python 3.10 o superior** (Django 6.0 lo requiere)
-- **Node.js 16+** (para el frontend)
-- **MySQL 8+**
-
-
-
-### 1. Backend (Django)
-
-```bash
-# Crear y activar entorno virtual
-python -m venv env
-source env/bin/activate  # Linux
-env\Scripts\activate  # Windows
-
-# Instalar dependencias
-pip install -r requirements.txt
-
-# Migrar base de datos
-python manage.py migrate
-
-# Crear superusuario (opcional, para acceder al admin de Django)
-python manage.py createsuperuser
-
-# Iniciar servidor
-python manage.py runserver
+```
+frontend/              App React (panel admin + sitio público)
+  src/services/api.js  Traduce las llamadas /api/... a consultas de Supabase
+supabase/
+  migrations/          Tablas, permisos (RLS), funciones y Storage
+  functions/empleados  Alta y edición de empleados (crea su usuario de login)
+  scripts/             Utilidades (crear accesos de empleados)
 ```
 
-### 2. Frontend (React)
+## Puesta en marcha
+
+Los pasos completos (crear el proyecto de Supabase, aplicar las migraciones,
+configurar Auth, importar datos y deploy) están en
+**[supabase/README.md](supabase/README.md)**.
+
+Para desarrollar en local, con el proyecto de Supabase ya creado:
 
 ```bash
 cd frontend
+cp .env.example .env.local   # completar REACT_APP_SUPABASE_URL y REACT_APP_SUPABASE_ANON_KEY
 npm install
-npm start
+npm start                    # http://localhost:3000
 ```
 
-El frontend usa un proxy a `http://127.0.0.1:8000` (definido en `frontend/package.json`), así que el backend debe correr en ese puerto mientras desarrollo.
+## Roles
 
----
+| Rol | Secciones del panel |
+|---|---|
+| Gerente | Todas |
+| Cajero | Resumen, Pedidos, Reservas, Caja |
+| Mesero | Resumen, Pedidos, Mesas |
+| Cocinero | Resumen, Menú, Elaboración |
 
-## 🗄️ Base de Datos
+Los permisos de escritura de cada rol están detallados en [supabase/README.md](supabase/README.md#permisos-por-rol).
 
-Las credenciales de MySQL ya **no** se editan en `pilate/settings.py`. Se configuran en el archivo `.env` (ver `.env.example`):
-
-| Variable | Descripción |
-|----------|-------------|
-| `SECRET_KEY` | Clave secreta de Django (usar una generada, no la de ejemplo) |
-| `DB_NAME` | Nombre de la base de datos |
-| `DB_USER` | Usuario de MySQL |
-| `DB_PASSWORD` | Contraseña del usuario MySQL |
-| `DB_HOST` | Host de MySQL (default `localhost`) |
-| `DB_PORT` | Puerto de MySQL (default `3306`) |
-
-## 📋 Modelos de Datos
-
-### 🔐 AuthToken
-Token de autenticación personalizado. Cada login genera un token nuevo; cada logout lo elimina.
-
-
-### 👤 Empleado
-Empleados del restaurante vinculados a un User de Django.
-
-
-### Panel Administrativo
-
-El sidebar incluye:
-- **Resumen** — Dashboard con tarjetas informativas
-- **Menú** — Gestión de platos y recetas
-- **Empleados** — CRUD completo con filtros y paginación
-- **Productos** — CRUD con alertas de stock bajo
-
----
-
-
-## 📦 Flujo de Inventario
+## Flujo de inventario
 
 ```
-Crear CategoriaProducto → Crear Producto (con stock inicial)
-                                    ↓
-                  Crear CategoriaPlato → Crear Plato
-                                            ↓
-                        Agregar Receta (producto + cantidad)
-                                            ↓
-                              ORDENAR → valida stock → descuenta stock
-
-Ejemplo:
-1. Producto: `Fideos — stock: 1kg`
-2. Producto: `Milanesa — stock: 4 unidades`
-3. Plato: `Fideo con milanesa — $1200`
-4. Receta: `400g de Fideos` + `2 Milanesas`
-5. Ordenar: descuenta `400g` de Fideos y `2` de Milanesa
-
----
-
-## 🛠️ Comandos Útiles
-
-```bash
-# Migraciones
-python manage.py makemigrations
-python manage.py migrate
-
-# Admin de Django
-python manage.py createsuperuser
-# http://localhost:8000/admin/
-
-# Verificar proyecto
-python manage.py check
-
-# Shell de Django
-python manage.py shell
+Producto (con stock) → Plato → Receta (producto + cantidad)
+                                   ↓
+Pedido → Confirmar (descuenta stock) → Servido → Cobro (pago + ticket + ingreso en caja)
 ```
+
+- Un producto sin stock se desactiva solo, y con él los platos que lo usan.
+- Un plato no se puede reactivar mientras tenga productos inactivos.
+- La elaboración convierte insumos en un producto elaborado (por ejemplo, salsa).

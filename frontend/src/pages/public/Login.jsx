@@ -44,13 +44,14 @@ const Login = () => {
           {error && <div className="login-error">{error}</div>}
 
           <div className="login-field">
-            <label htmlFor="username">Usuario</label>
+            <label htmlFor="username">Email</label>
             <input
               id="username"
-              type="text"
+              type="email"
+              autoComplete="email"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="Tu nombre de usuario"
+              placeholder="correo@ejemplo.com"
               autoFocus
               required
             />
