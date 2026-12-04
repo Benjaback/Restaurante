@@ -22,13 +22,6 @@
   .inicio-actions { flex-direction: column; align-items: center; }
   .inicio-btn { width: 100%; max-width: 280px; justify-content: center; }
   .inicio-scroll { display: none; }
-  .menu-section { padding: 60px 16px; }
-  .menu-title { font-size: 32px; }
-  .menu-grid { grid-template-columns: 1fr; }
-  .menu-tabs { gap: 6px; }
-  .menu-tab { padding: 8px 18px; font-size: 13px; }
-  .menu-card-img { height: 140px; }
-  .menu-card-emoji { font-size: 40px; }
   .sobre-mi-section { padding: 60px 20px; }
   .sobre-mi-container { grid-template-columns: 1fr; gap: 40px; }
   .sobre-mi-title { font-size: 32px; }
