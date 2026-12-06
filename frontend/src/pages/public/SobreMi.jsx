@@ -1,11 +1,12 @@
 import React from "react";
 import { FiAward, FiHeart, FiStar, FiUsers } from "react-icons/fi";
 
+// Sin cifras: cuando haya datos reales (años, dirección, horarios) se agregan acá.
 const statsData = [
-  ["32", "Años de historia"],
-  ["3", "Generaciones"],
-  ["+50k", "Clientes"],
-  ["100%", "Hecho en casa"],
+  ["Casero", "Todo hecho en el día"],
+  ["Brasa", "Parrilla a leña y carbón"],
+  ["Temporada", "Productos frescos"],
+  ["Mesa larga", "Para compartir"],
 ];
 
 export default function SobreMi() {
@@ -13,12 +14,14 @@ export default function SobreMi() {
     <section className="sobre-mi-section">
       <div className="sobre-mi-container">
         <div className="sobre-mi-content">
-          <span className="sobre-mi-label">Nuestra historia</span>
+          <span className="sobre-mi-label">Sobre nosotros</span>
           <h2 className="sobre-mi-title">
             Una familia que <em className="sobre-mi-title-em">cocina para familias</em>
           </h2>
           <p className="sobre-mi-text">
-            Lorem ipsum dolor sit amet, consectetur adipisicing elit. Ad molestiae commodi sint ut aut neque, amet dolorum, quasi nemo explicabo qui quos vitae assumenda quam, placeat a! Architecto, iure quaerat!
+            En La Casa Grande cocinamos como en casa: recetas de siempre, porciones
+            generosas y productos frescos que elegimos cada día. La parrilla, las pastas
+            y los postres salen de nuestra cocina, sin apuros y para compartir.
           </p>
 
           <div className="sobre-mi-stats-grid">

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { FiBookOpen, FiLogOut, FiLogIn, FiUserPlus, FiShield, FiMenu, FiX } from 'react-icons/fi';
+import { FiBookOpen, FiLogOut, FiLogIn, FiShield, FiMenu, FiX } from 'react-icons/fi';
 import { useAuth } from '../contexts/AuthContext';
 
 const scrollToSection = (index) => {
@@ -46,7 +46,7 @@ export default function Navbar() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const navItems = ['Inicio', 'Menu', 'Sobre mí'];
+  const navItems = ['Inicio', 'Menú', 'Sobre nosotros'];
 
   return (
     <nav className={`navbar ${scrolled ? 'navbar--solid' : 'navbar--top'}`}>
@@ -119,18 +119,7 @@ export default function Navbar() {
                   onClick={() => setMenuOpen(false)}
                 >
                   <FiLogIn size={16} />
-                  Iniciar sesión
-                  <span className="navbar-link-bar"></span>
-                </Link>
-              </li>
-              <li className="navbar-item">
-                <Link
-                  to="/register"
-                  className="navbar-link"
-                  onClick={() => setMenuOpen(false)}
-                >
-                  <FiUserPlus size={16} />
-                  Registrarse
+                  Acceso personal
                   <span className="navbar-link-bar"></span>
                 </Link>
               </li>
