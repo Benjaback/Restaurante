@@ -267,18 +267,23 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'Método no permitido' }, 405);
 
   const url = Deno.env.get('SUPABASE_URL')!;
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+  const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
 
-  // Verificar quién llama usando SU sesión (respeta RLS y roles)
-  const authHeader = req.headers.get('Authorization') ?? '';
-  const comoUsuario = createClient(url, anonKey, {
-    global: { headers: { Authorization: authHeader } },
-    auth: { persistSession: false },
-  });
-  const { data: esGerente, error: errRol } = await comoUsuario.rpc('tiene_rol', { roles: ['Gerente'] });
-  if (errRol || esGerente !== true) {
-    return json({ error: 'Solo un Gerente puede gestionar empleados' }, 403);
+  // Quién llama: se valida su token y se revisan sus permisos directo en la base
+  const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+  const { data: auth, error: errAuth } = await admin.auth.getUser(token);
+  if (errAuth || !auth?.user) return json({ error: 'Sesión inválida, volvé a iniciar sesión' }, 401);
+
+  const [{ data: perfil }, { data: emp }] = await Promise.all([
+    admin.from('perfiles').select('is_superuser').eq('id', auth.user.id).maybeSingle(),
+    admin.from('empleados').select('activo, rol:roles(nombre)').eq('user_id', auth.user.id).maybeSingle(),
+  ]);
+  const esSuperusuario = perfil?.is_superuser === true;
+  // deno-lint-ignore no-explicit-any
+  const esGerente = emp?.activo === true && (emp.rol as any)?.nombre === 'Gerente';
+  if (!esSuperusuario && !esGerente) {
+    return json({ error: 'Solo un Gerente o el superusuario pueden gestionar empleados' }, 403);
   }
 
   let payload: Record<string, unknown>;
@@ -287,8 +292,6 @@ Deno.serve(async (req) => {
   } catch {
     return json({ error: 'JSON inválido' }, 400);
   }
-
-  const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
 
   try {
     if (payload.accion === 'crear') return json(await crear(admin, payload), 201);
