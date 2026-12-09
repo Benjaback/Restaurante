@@ -8,9 +8,8 @@ import PublicLayout from './layouts/PublicLayout';
 // Páginas Admin
 import AdminLayout from './layouts/AdminLayout';
 
-// Login / Register
+// Login (solo personal del restaurante)
 import Login from './pages/public/Login';
-import Register from './pages/public/Register';
 
 function AdminRoute({ children }) {
   const { user, empleado, loading } = useAuth();
@@ -29,9 +28,8 @@ function App() {
             {/* Rutas públicas con navbar principal */}
             <Route path="/" element={<PublicLayout />} />
 
-            {/* Login / Register */}
+            {/* Login del personal */}
             <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
 
             {/* Rutas Admin protegidas */}
             <Route

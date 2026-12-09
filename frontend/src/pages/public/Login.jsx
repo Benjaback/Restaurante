@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, Navigate, Link } from 'react-router-dom';
+import { useNavigate, Navigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 
 const Login = () => {
@@ -36,8 +36,8 @@ const Login = () => {
       <div className="login-card">
         <div className="login-header">
           <div className="login-logo">🍴</div>
-          <h1>La Mesa Grande</h1>
-          <p className="login-subtitle">Inicia sesión para acceder al panel</p>
+          <h1>La Casa Grande</h1>
+          <p className="login-subtitle">Acceso para el personal del restaurante</p>
         </div>
 
         <form onSubmit={handleSubmit} className="login-form">
@@ -95,10 +95,6 @@ const Login = () => {
             {loading ? 'Iniciando sesión…' : 'Iniciar sesión'}
           </button>
         </form>
-
-        <p className="login-switch">
-          ¿No tienes cuenta? <Link to="/register">Regístrate</Link>
-        </p>
       </div>
     </div>
   );

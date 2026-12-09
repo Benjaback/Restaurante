@@ -3,6 +3,7 @@ import { jsPDF } from 'jspdf';
 import { autoTable } from 'jspdf-autotable';
 import ConfirmModal from '../../../components/ConfirmModal';
 import api from '../../../services/api';
+import { useAuth } from '../../../contexts/AuthContext';
 
 const FORM_VACIO = { nombre: '', categoria_id: '', stock: 0, precio_compra: '', unidad: 'unidad', stock_minimo: 0, activo: true };
 
@@ -122,6 +123,9 @@ function CategoriaInput({ categorias, value, onChange, apiUrl, onCatsChange }) {
 }
 
 export default function AdminProductos() {
+  // Gerente y Cocinero editan; el resto (por ejemplo Bartender) solo ve el stock
+  const { user, empleado } = useAuth();
+  const puedeEditar = Boolean(user?.is_superuser) || ['Gerente', 'Cocinero'].includes(empleado?.rol);
   const [productos, setProductos] = useState([]);
   const [categorias, setCategorias] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -257,9 +261,11 @@ export default function AdminProductos() {
         <div>
           <p className="ap-eyebrow">Inventario</p>
           <h1 className="ap-title">Productos</h1>
-          <p className="ap-subtitle">Gestiona los ingredientes y su stock.</p>
+          <p className="ap-subtitle">{puedeEditar ? 'Gestiona los ingredientes y su stock.' : 'Consulta del stock (solo lectura).'}</p>
         </div>
-        <button className="ap-btn ap-btn--primary" onClick={() => openModal(null)}>Agregar producto</button>
+        {puedeEditar && (
+          <button className="ap-btn ap-btn--primary" onClick={() => openModal(null)}>Agregar producto</button>
+        )}
       </header>
 
       <div className="ap-stats">
@@ -349,7 +355,7 @@ export default function AdminProductos() {
                           <span className="ap-stock-value">{p.stock} {p.unidad}</span>
                           {p.es_elaborado ? (
                             <span style={{ marginLeft: 8, fontSize: 10, verticalAlign: 'middle', display: 'inline-block', padding: '2px 8px', borderRadius: 6, background: '#1a4d6b', color: '#b8d9f0', fontWeight: 600, letterSpacing: 0.3 }}>Elaborado</span>
-                          ) : (
+                          ) : puedeEditar && (
                             <span className="ap-ajuste">
                               <input
                                 className="ap-input ap-input--xs"
@@ -367,9 +373,11 @@ export default function AdminProductos() {
                         <td><span className={`ap-badge ${p.activo ? 'ap-badge--ok' : 'ap-badge--no'}`}>{p.activo ? 'Activo' : 'Inactivo'}</span></td>
                         <td>
                           <div className="ap-actions">
-                            <button className="ap-btn ap-btn--ghost" onClick={() => openModal(p)}>Editar</button>
+                            {puedeEditar && (
+                              <button className="ap-btn ap-btn--ghost" onClick={() => openModal(p)}>Editar</button>
+                            )}
                             <button className="ap-btn ap-btn--ghost ap-btn--sm" onClick={() => verUsos(p)}>Ver uso</button>
-                            {p.activo ? (
+                            {!puedeEditar ? null : p.activo ? (
                               <button className="ap-btn ap-btn--warning ap-btn--sm" onClick={() => setConfirmDelete({ action: 'desactivar', producto: p })}>Desactivar</button>
                             ) : (
                               <button className="ap-btn ap-btn--danger ap-btn--sm" onClick={() => setConfirmDelete({ action: 'eliminar', producto: p })}>Eliminar</button>

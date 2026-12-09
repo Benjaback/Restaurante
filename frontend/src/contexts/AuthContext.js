@@ -97,22 +97,6 @@ export const AuthProvider = ({ children }) => {
     return aplicarSesion(data.session);
   };
 
-  // Devuelve { necesitaConfirmar: true } si Supabase pide confirmar el email
-  const register = async (username, email, password) => {
-    const { data, error } = await supabase.auth.signUp({
-      email: email.trim(),
-      password,
-      options: {
-        data: { username: username.trim() },
-        emailRedirectTo: window.location.origin,
-      },
-    });
-    if (error) throw new Error(mensajeAuth(error));
-    if (!data.session) return { necesitaConfirmar: true };
-    await aplicarSesion(data.session);
-    return { necesitaConfirmar: false };
-  };
-
   const logout = useCallback(async () => {
     try {
       await supabase.auth.signOut();
@@ -123,7 +107,7 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, empleado, token, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, empleado, token, loading, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

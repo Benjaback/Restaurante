@@ -1,5 +1,5 @@
 import React from "react";
-import { FiBookOpen, FiCalendar, FiArrowDown, FiStar } from "react-icons/fi";
+import { FiBookOpen, FiArrowDown, FiStar } from "react-icons/fi";
 import heroBg from "../../assets/img/hero-bg.jpg";
 
 export default function Inicio() {
@@ -43,10 +43,7 @@ export default function Inicio() {
             <FiBookOpen size={16} />
             Ver Menú
           </button>
-          <button className="inicio-btn inicio-btn--secondary" onClick={() => scrollTo("sobre-mi")}>
-            <FiCalendar size={16} />
-            Reservar Mesa
-          </button>
+          {/* "Reservar Mesa" vuelve cuando esté el chatbot de reservas */}
         </div>
       </div>
 
